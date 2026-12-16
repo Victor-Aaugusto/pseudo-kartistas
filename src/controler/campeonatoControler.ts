@@ -4,12 +4,20 @@ import { createCampeonatoSchema, updateCampeonatoSchema } from "../schemas/cmape
 import { HttpError } from "../error/httpError";
 import { ordenaRanking } from "../service/pontuacao";
 import { recuperaSession } from "../service/recuperaSessao";
+import { criaLog } from "../service/serviceLog";
 
 export class ControlerCampeonato {
     home: Handler = async (_req, res, next) => {
         try {
             const campeonatos = await prisma.campeonato.findMany({
-                include: {CorridaList: true, 
+                include: {
+                CorridaList: {
+                    select:{
+                        id:true,
+                        name: true,
+                        campeonatoId: true
+                    }
+                }, 
                 _count: { select: { CorridaList: true } } },
                 orderBy: { id: "desc" }
             })
@@ -85,7 +93,12 @@ export class ControlerCampeonato {
 
     index: Handler = async (req, res, next) =>{
         try {
-        const campeonatos = await prisma.campeonato.findMany()
+        const campeonatos = await prisma.campeonato.findMany({
+            select:{
+                id: true,
+                name: true
+            }
+        })
         res.status(200).json({
             data: campeonatos
         })
@@ -126,6 +139,19 @@ export class ControlerCampeonato {
         const newCampeonato = await prisma.campeonato.create({
             data: {...data, userCamp:{connect: {id: userId}}}
         })
+
+        await criaLog(
+            {
+            descricao: "Campeonato criado",
+            userId: req.authenticatedUser?.id,
+            acao: "create",
+            entidade: "campeonato",
+            newData: {
+                id: newCampeonato.id,
+                name: newCampeonato.name
+            }
+        }
+        )
 
         if(!newCampeonato) throw new HttpError(400, 'Erro ao criar usuário')
 
@@ -176,17 +202,7 @@ export class ControlerCampeonato {
 
         if(!sessao) throw new HttpError(404, 'token não localizado')
 
-        const user = await prisma.user.findUnique({
-            where: {
-                id: sessao.id
-            },
-            select:{
-                name: true,
-                role: true,
-                id: true
-            }
-        })
-        res.status(200).render("campeonato-detalhe", {data: campeonato, user})
+        res.status(200).render("campeonato-detalhe", {data: campeonato})
         } catch (error) {
             next(error)
         }
@@ -232,7 +248,7 @@ export class ControlerCampeonato {
                             user:{
                                 select: {
                                 name: true,
-                                email: true
+                                id: false
                             }
                         }
                         }
@@ -243,10 +259,12 @@ export class ControlerCampeonato {
         })
 
         if(!campeonato) throw new HttpError(404, 'Campeonato não localizado')
-
+        
         const ranking = ordenaRanking(campeonato)
 
-        res.status(200).json({data: ranking})
+        const rankingShow = ranking.map(({userId, ...piloto}) => piloto) 
+        res.status(200).json({data: rankingShow})
+
         } catch (error) {
             next(error)
         }
@@ -288,12 +306,29 @@ export class ControlerCampeonato {
           if(!campeonatoExistis) throw new HttpError(404, 'Campeonato não existe')
 
           const data = updateCampeonatoSchema.parse(req.body) 
+          console.log(1)
           const updatedCampeonato = await prisma.campeonato.update({
             data: data,
             where: {
                 id: Number(req.params.id)
             }
           })
+          console.log(2)
+           await criaLog({
+            descricao: "Atualiza Campeonato",
+            userId: req.authenticatedUser?.id,
+            acao: "update",
+            entidade: "campeonato",
+            dataOld: {
+                id: campeonatoExistis.id,
+                name: campeonatoExistis.name
+            },
+            newData:{
+                id: updatedCampeonato.id,
+                name: updatedCampeonato.name
+            }
+          })
+                    console.log(3)
 
           res.status(200).render('campeonatos', {data: updatedCampeonato
           })
@@ -345,6 +380,18 @@ export class ControlerCampeonato {
             include: { _count: { select: { CorridaList: true } } },
                orderBy: { id: "desc" }
             })
+
+        
+        await criaLog({
+            descricao: "Campeonato deletado",
+            userId: req.authenticatedUser?.id,
+            acao: "delete",
+            entidade: "campeonato",
+            dataOld:{
+                id: campeonatoExistis.id,
+                name: campeonatoExistis.name
+            }
+        })
 
 
           res.status(200).render("campeonatos", {data: campeonatos})

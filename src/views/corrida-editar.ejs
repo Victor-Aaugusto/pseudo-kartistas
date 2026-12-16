@@ -13,7 +13,7 @@
 </section>
 
 <section class="container section-block">
-  <div class="login-card">
+  <div class="login-card management-card">
     <span class="eyebrow text-muted-green">DADOS DA ETAPA</span>
     <h2>Informações da corrida</h2>
     <p class="form-intro">Altere o nome ou o campeonato associado à corrida.</p>
@@ -40,14 +40,14 @@
           <input class="form-control" type="text" value="<%= corridaEdicao.campeonato?.name || 'Campeonato atual' %>" disabled>
         <% } %>
       </div>
-      <div class="col-12 d-flex flex-wrap gap-2 mt-4">
+      <div class="col-12 d-flex flex-wrap gap-2 mt-4 form-actions">
         <button class="btn btn-lime" type="submit">Salvar alterações</button>
         <a class="btn btn-outline-light" href="/corridas/<%= corridaEdicao.id %>">Cancelar</a>
       </div>
     </form>
   </div>
 
-  <article class="login-card mt-4">
+  <article class="login-card management-card mt-4">
     <span class="eyebrow text-muted-green">RESULTADOS</span>
     <h2>Posições de chegada</h2>
     <p class="form-intro">Ajuste a colocação dos pilotos desta corrida.</p>

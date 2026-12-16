@@ -28,8 +28,8 @@
             <span class="feature-icon" aria-hidden="true">🏎️</span>
             <h3><%= corrida.name %></h3>
             <p class="race-championship"><%= corrida.campeonato?.name || 'Campeonato não informado' %></p>
-            <% const pilotosInscritos = corrida.userId || [] %>
-            <p><%= pilotosInscritos.length %> <%= pilotosInscritos.length === 1 ? 'piloto inscrito' : 'pilotos inscritos' %></p>
+            <% const totalPilotosInscritos = corrida._count?.userId ?? 0 %>
+            <p><%= totalPilotosInscritos %> <%= totalPilotosInscritos === 1 ? 'piloto inscrito' : 'pilotos inscritos' %></p>
             <div class="d-flex align-items-center justify-content-between mt-3">
               <a class="btn btn-lime btn-sm" href="/corridas/<%= corrida.id %>">Adicionar resultado</a>
               <% if (adminPodeCriarCorrida) { %>

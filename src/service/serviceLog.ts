@@ -1,0 +1,29 @@
+import { prisma } from "../database";
+import {logAcao, LogEntidade, Prisma} from "../../generated/prisma/client"
+
+export interface createLog{
+    descricao: string,
+    userId?: number,
+    acao: logAcao,
+    entidade: LogEntidade,
+    dataOld?: Prisma.InputJsonValue,
+    newData?: Prisma.InputJsonValue
+}
+
+
+export async function criaLog(CreateLogParams: createLog){
+
+    const {descricao, userId, acao, entidade, dataOld, newData} = CreateLogParams
+   
+    const insertLog = await prisma.log.create({
+       data: { 
+        descricao,
+        userId,
+        acao: acao,
+        entidade: entidade,
+        dataOld: dataOld,
+        newData: newData}
+    })
+    
+    return insertLog
+}

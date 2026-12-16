@@ -18,7 +18,7 @@
     <span class="championship-total"><%= corridasDoCampeonato.length %> <%= corridasDoCampeonato.length === 1 ? 'corrida' : 'corridas' %></span>
   </div>
 
-  <div class="d-flex flex-wrap gap-2 mb-4">
+  <div class="d-flex flex-wrap gap-2 mb-4 detail-toolbar">
     <% if (campeonato.id != null) { %>
       <% if (adminPodeCriarCorrida) { %><a class="btn btn-outline-light" href="/campeonato/<%= campeonato.id %>/editar">Editar campeonato</a><% } %>
       <% if (adminPodeCriarCorrida) { %><a class="btn btn-lime" href="/corridas/nova?campeonatoId=<%= campeonato.id %>">Criar corrida</a><% } %>

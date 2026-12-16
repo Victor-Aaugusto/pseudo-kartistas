@@ -3,6 +3,8 @@
 <% const resultados = [...(corrida.resultadoCorridas || [])].sort((a, b) => a.posicao - b.posicao) %>
 <% const posicoesDisponiveis = Array.from({ length: 10 }, (_, index) => index + 1).filter((posicao) => !resultados.some((resultado) => resultado.posicao === posicao)) %>
 <% const pilotosSemResultado = pilotosDisponiveis.filter((piloto) => !resultados.some((resultado) => resultado.user?.id === piloto.id)) %>
+<% const usuarioAtual = typeof currentUser !== 'undefined' ? currentUser : (typeof user !== 'undefined' ? user : null) %>
+<% const adminPodeGerenciar = usuarioAtual?.role === 'admin' %>
 <%- include('partials/header', { title: corrida.name }) %>
 <section class="page-banner">
   <div class="container">
@@ -22,17 +24,25 @@
   </div>
 
   <% if (resultados.length > 0) { %>
-    <div class="table-responsive">
-      <table class="table align-middle">
+    <% if (adminPodeGerenciar) { %>
+      <div class="d-flex justify-content-end">
+        <button class="btn btn-outline-danger" type="button" data-delete-all-results-url="/api/resultadoCorrida/<%= corrida.id %>/todos" aria-label="Excluir todos os resultados desta corrida">
+          Excluir todos os resultados
+        </button>
+      </div>
+    <% } %>
+    <div class="table-responsive ranking-wrap">
+      <table class="table ranking-table align-middle mb-0">
         <thead>
-          <tr><th scope="col">Posi&#231;&#227;o</th><th scope="col">Piloto</th><th scope="col">Pontos</th></tr>
+          <tr><th scope="col">Posi&#231;&#227;o</th><th scope="col">Piloto</th><th scope="col">Pontos</th><% if (adminPodeGerenciar) { %><th scope="col">A&#231;&#245;es</th><% } %></tr>
         </thead>
         <tbody>
           <% resultados.forEach((resultado) => { %>
             <tr>
-              <td><%= resultado.posicao %>&#186;</td>
-              <td><%= resultado.user.name %></td>
-              <td><%= resultado.pontos %></td>
+              <td><span class="ranking-position-badge ranking-position-<%= resultado.posicao %>"><%= String(resultado.posicao).padStart(2, '0') %></span></td>
+              <td class="ranking-pilot-name"><%= resultado.user.name %></td>
+              <td><strong class="ranking-points"><%= resultado.pontos %></strong></td>
+              <% if (adminPodeGerenciar) { %><td><button class="btn btn-outline-danger btn-sm" type="button" data-delete-result-url="/api/resultadoCorrida/<%= corrida.id %>/<%= resultado.user.id %>" data-pilot-name="<%= resultado.user.name %>" aria-label="Excluir resultado de <%= resultado.user.name %>">Excluir</button></td><% } %>
             </tr>
           <% }) %>
         </tbody>
@@ -103,6 +113,40 @@
   <a class="back-link" href="/corridas">← Voltar para corridas</a>
 </section>
 <script>
+  document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-delete-all-results-url]');
+    if (!button) return;
+
+    if (!window.confirm('Tem certeza que deseja excluir todos os resultados desta corrida?')) return;
+
+    button.disabled = true;
+    try {
+      const response = await fetch(button.dataset.deleteAllResultsUrl, { method: 'DELETE' });
+      if (!response.ok) throw new Error('Falha ao excluir resultados');
+
+      window.location.href = '/corridas';
+    } catch (error) {
+      window.alert('Não foi possível excluir todos os resultados. Tente novamente.');
+      button.disabled = false;
+    }
+  });
+
+  document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-delete-result-url]');
+    if (!button) return;
+    if (!window.confirm(`Tem certeza que deseja excluir o resultado de ${button.dataset.pilotName}?`)) return;
+    button.disabled = true;
+    try {
+      const response = await fetch(`/api/resultadoCorrida/${corrida.id}/todos`, { method: 'DELETE' });
+      console.log(response.error)
+      if (!response.ok) throw new Error('Falha ao excluir resultado');
+      window.location.reload();
+    } catch (error) {
+      window.alert('Não foi possível excluir o resultado. Tente novamente.');
+      button.disabled = false;
+    }
+  });
+
   (() => {
     const selects = Array.from(document.querySelectorAll('.js-piloto-select'));
 

@@ -2,7 +2,7 @@ import { Handler } from "express";
 import { prisma } from "../database";
 import { createUserSchema, loginUserSchema, UpdateUserSchema } from "../schemas/userSchema";
 import { HttpError } from "../error/httpError";
-import { number } from "zod";
+import { criaLog } from "../service/serviceLog";
 
 const jwt = require('jsonwebtoken')
 const bcrypt = require('bcrypt')
@@ -21,7 +21,18 @@ export class ControlerUser {
 
         const validSenha = await bcrypt.compare(data.senha, user.senha)
 
-        if(!validSenha) throw new HttpError(401, 'Senha inválida')  
+        if(!validSenha) {
+            await criaLog({
+                descricao: 'Erro login',
+                entidade: 'user',
+                acao: 'login',
+                userId: undefined,
+                newData: {
+                    email: data.email
+                }
+            })
+            throw new HttpError(401, 'Senha inválida')
+        }
             
         const payload = {email: user.email, nome: user.name, id: user.id}
         const assinatura = jwt.sign(payload, process.env.SECRETKEY, {expiresIn: '1h'})
@@ -41,6 +52,17 @@ export class ControlerUser {
                 }
             },
             orderBy:{id: 'desc'}
+        })
+
+        await criaLog({
+            descricao: 'Login',
+            entidade: 'user',
+            acao: 'login',
+            userId: payload.id,
+            newData: {
+                id: payload.id,
+                name: payload.nome
+            }
         })
 
         res.cookie('token', assinatura, {
@@ -166,6 +188,16 @@ export class ControlerUser {
             role: newUser.role
         }
 
+        await criaLog({
+            descricao: 'Criacao usuario',
+            entidade: 'user',
+            acao: 'create',
+            newData:{
+                id: payload.id,
+                name: payload.nome
+            }
+        })
+
         const assinatura = jwt.sign(payload, process.env.SECRETKEY, {expiresIn: '1h'})
 
          res.cookie('token', assinatura, {
@@ -176,7 +208,7 @@ export class ControlerUser {
             path: '/'
         })
 
-        res.status(201).render("perfil", {user: payload})
+        res.status(201).redirect("/")
        } catch (error) {
             next(error)
        }
@@ -440,6 +472,25 @@ export class ControlerUser {
                 }
             })
 
+            await criaLog(
+                {
+                    descricao: 'Atualização de usuario',
+                    entidade: 'user',
+                    acao: 'update',
+                    userId: req.authenticatedUser?.id,
+                    dataOld: {
+                        email: userExist.email,
+                        phone: userExist.phone,
+                        name: userExist.email
+                    },
+                    newData:{
+                        email: updatedUser.id,
+                        phone: updatedUser.phone,
+                        name: updatedUser.name
+                    }
+                }
+            )
+
             const payload = {name: updatedUser.name, email: updatedUser.email, role: updatedUser.role}
 
             res.status(200).json({data: payload})
@@ -461,6 +512,17 @@ export class ControlerUser {
             await prisma.user.delete({
                 where: {
                     id: Number(req.params.id)
+                }
+            })
+
+            await criaLog({
+                descricao: 'Deleta usuario',
+                userId: req.authenticatedUser?.id,
+                entidade: 'user',
+                acao: 'delete',
+                dataOld: {
+                    id: userExist.id,
+                    name: userExist.name
                 }
             })
 

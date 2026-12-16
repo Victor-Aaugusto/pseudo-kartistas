@@ -10,7 +10,7 @@
 </section>
 
 <section class="container section-block">
-  <div class="login-card">
+  <div class="login-card management-card">
     <span class="eyebrow text-muted-green">DADOS CADASTRAIS</span>
     <h2>Informações da conta</h2>
     <p class="form-intro">Altere seu nome, e-mail ou telefone.</p>
@@ -31,7 +31,7 @@
         <label class="form-label" for="phone">Telefone</label>
         <input class="form-control" id="phone" name="phone" type="tel" maxlength="255" value="<%= usuario.phone || '' %>" autocomplete="tel" required>
       </div>
-      <div class="col-12 d-flex flex-wrap gap-2 mt-4">
+      <div class="col-12 d-flex flex-wrap gap-2 mt-4 form-actions">
         <button class="btn btn-lime" type="submit">Salvar alterações</button>
         <a class="btn btn-outline-light" href="/">Cancelar</a>
       </div>

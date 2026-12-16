@@ -10,7 +10,7 @@
 </section>
 
 <section class="container section-block">
-  <div class="login-card">
+  <div class="login-card management-card">
     <div class="section-heading">
       <div>
         <span class="eyebrow text-muted-green">DADOS DA ETAPA</span>
@@ -33,7 +33,7 @@
         </select>
       </div>
       <div class="col-12">
-        <fieldset>
+        <fieldset class="pilot-selection-fieldset">
           <legend class="form-label">Pilotos inscritos</legend>
           <p class="form-text">Selecione pelo menos um piloto que poderá receber resultados nesta corrida.</p>
           <% if (pilotos.length === 0) { %>
@@ -52,7 +52,7 @@
           <% } %>
         </fieldset>
       </div>
-      <div class="col-12 d-flex flex-wrap gap-2 mt-4">
+      <div class="col-12 d-flex flex-wrap gap-2 mt-4 form-actions">
         <button class="btn btn-lime" type="submit">Salvar corrida</button>
         <a class="btn btn-outline-light" href="/corridas">Cancelar</a>
       </div>

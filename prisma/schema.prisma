@@ -23,6 +23,7 @@ model User {
   campeonato        Campeonato[]
   corridas          Corridas[]         @relation("corridasRelation")
   resultadoCorridas ResultadoCorrida[]
+  log Log[]
 }
 
 model Campeonato {
@@ -57,4 +58,30 @@ model ResultadoCorrida {
 
   @@id([corridaId, userId])
   @@unique([corridaId, posicao])
+}
+
+model Log{
+  id Int @id @default(autoincrement())
+  descricao String
+  acao logAcao
+  entidade  LogEntidade
+  userId Int?
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  dataOld Json?
+  newData Json?
+  data DateTime @default(now())
+}
+
+enum LogEntidade{
+  campeonato
+  user
+  corrida
+  resultadoCorrida
+}
+
+enum logAcao{
+  create
+  delete
+  update
+  login
 }

@@ -15,3 +15,95 @@
 @media(max-width:575.98px){.result-form{padding:15px}.result-row{grid-template-columns:38px minmax(0,1fr) 40px;gap:8px}.result-row .form-select{font-size:.82rem;padding:9px}.result-form-footer{align-items:flex-start;flex-direction:column}}
 :root{--ink:#101411;--panel:#171d18;--panel-soft:#1d251f;--lime:#c7f36b;--lime-dark:#a8d64e;--paper:#f2f4ee;--muted:#a7b0a6;--line:rgba(255,255,255,.1)}
 .pilot-checkbox-grid>div{display:flex}.pilot-checkbox-card{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:14px 16px;background:var(--panel);border:1px solid var(--line);color:var(--paper);cursor:pointer;transition:border-color .18s,background-color .18s}.pilot-checkbox-card:hover{border-color:rgba(199,243,107,.55);background:#1b241b}.pilot-checkbox-card:focus-within{border-color:var(--lime);box-shadow:0 0 0 .2rem rgba(199,243,107,.14)}.pilot-checkbox-card .form-check-input{float:none;flex:0 0 auto;width:1.1rem;height:1.1rem;margin:0;border-color:#687167;background-color:#111612}.pilot-checkbox-card .form-check-input:checked{border-color:var(--lime);background-color:var(--lime)}.pilot-checkbox-name{min-width:0;line-height:1.35;overflow-wrap:anywhere}
+.ranking-wrap{overflow:hidden;border-radius:8px;box-shadow:0 14px 36px rgba(0,0,0,.18)}
+.ranking-table{--bs-table-bg:var(--panel);--bs-table-color:var(--paper);--bs-table-border-color:var(--line);--bs-table-striped-bg:rgba(255,255,255,.025);--bs-table-striped-color:var(--paper);--bs-table-hover-bg:rgba(199,243,107,.06);--bs-table-hover-color:var(--paper);color:var(--paper)}
+.ranking-table thead th{background:var(--panel-soft);padding:15px 20px;color:var(--muted);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+.ranking-table tbody td{padding:16px 20px;vertical-align:middle;border-bottom:1px solid var(--line)}
+.ranking-table tbody tr:last-child td{border-bottom:0}
+.ranking-position-badge{display:inline-grid;place-items:center;min-width:38px;height:34px;padding:0 8px;border:1px solid var(--line);border-radius:5px;color:var(--muted);font-family:"Barlow Condensed",sans-serif;font-size:1.05rem;font-weight:700}
+.ranking-position-1{background:rgba(199,243,107,.12);border-color:rgba(199,243,107,.42);color:var(--lime)}
+.ranking-position-2{background:rgba(217,225,222,.08);border-color:rgba(217,225,222,.25);color:#d9e1de}
+.ranking-position-3{background:rgba(191,133,91,.1);border-color:rgba(191,133,91,.32);color:#d7a47c}
+.ranking-pilot-name{font-weight:600}
+.ranking-points{color:var(--lime);font-family:"Barlow Condensed",sans-serif;font-size:1.35rem}
+@media(max-width:575.98px){.ranking-table thead th,.ranking-table tbody td{padding:13px 12px}.ranking-position-badge{min-width:32px;height:30px}}
+
+/* Shared polish for create and edit screens */
+.management-card{position:relative;max-width:860px;margin-inline:auto;border-radius:10px;box-shadow:0 22px 60px rgba(0,0,0,.2);overflow:hidden}
+.management-card:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--lime),rgba(199,243,107,.08) 72%,transparent)}
+.management-card>.eyebrow{margin-bottom:2px}
+.management-card .form-label{margin-bottom:8px}
+.management-card .form-text{color:#879184;font-size:.78rem;margin-top:8px}
+.management-card .form-control,.management-card .form-select{min-height:48px;border-radius:6px;transition:border-color .18s,background-color .18s,box-shadow .18s}
+.management-card .form-control:hover,.management-card .form-select:hover{border-color:#64705f}
+.management-card .form-control:disabled{opacity:.72}
+.form-actions{border-top:1px solid var(--line);padding-top:20px}
+.form-actions .btn{min-height:44px;padding-inline:18px}
+.management-card .pilot-selection-fieldset{padding-top:5px}
+.management-card .pilot-selection-fieldset legend{margin-bottom:4px}
+.management-card .pilot-selection-fieldset .form-text{margin-bottom:14px}
+.management-card .result-form{border-radius:7px}
+.feature-card .btn-outline-danger{border-color:rgba(255,117,117,.38);color:#ffadad}
+.feature-card .btn-outline-danger:hover{background:rgba(255,117,117,.1);border-color:#ff8585;color:#ffd0d0}
+.btn:focus-visible,.form-control:focus-visible,.form-select:focus-visible{outline:2px solid var(--lime);outline-offset:2px;box-shadow:0 0 0 .18rem rgba(199,243,107,.16)}
+.btn:disabled{opacity:.65;cursor:wait}
+@media(max-width:575.98px){.management-card{padding:23px}.form-actions{display:grid!important;grid-template-columns:1fr}.form-actions .btn{width:100%}}
+
+/* Interaction and accessibility polish across the application */
+.skip-link{position:fixed;z-index:2000;top:12px;left:12px;padding:10px 14px;background:var(--lime);color:var(--ink);font-weight:700;border-radius:6px;transform:translateY(-160%);transition:transform .18s ease}
+.skip-link:focus{transform:translateY(0)}
+#main-content{min-height:60vh;outline:none}
+.site-nav{position:relative;z-index:20}
+.navbar-nav .nav-link{border-radius:5px;transition:color .18s ease,background-color .18s ease}
+.navbar-nav .nav-link:hover,.navbar-nav .nav-link:focus-visible,.navbar-nav .nav-link.active{background:rgba(199,243,107,.07)}
+.navbar-nav .nav-link:focus-visible,.navbar-brand:focus-visible,.nav-user-logout button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.btn,.feature-card,.championship-option{transition:transform .18s ease,border-color .18s ease,background-color .18s ease,color .18s ease,box-shadow .18s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.feature-card:focus-visible,.feature-card:focus-within{outline:2px solid var(--lime);outline-offset:3px;border-color:var(--lime)}
+.feature-card:not(a):hover{transform:translateY(-2px);border-color:rgba(199,243,107,.35)}
+.empty-state{border-radius:9px;padding:64px 24px}
+.empty-state .btn{margin-top:6px}
+.championship-picker{padding:2px 2px 10px;scrollbar-color:#596258 var(--ink)}
+.championship-option{border-radius:999px;padding:10px 17px}
+.championship-option:hover,.championship-option:focus-visible,.championship-option.is-selected{background:rgba(199,243,107,.08);transform:translateY(-1px)}
+.detail-toolbar{padding:15px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.ranking-table tbody tr{transition:background-color .16s ease}
+.ranking-table tbody tr:hover{background:rgba(199,243,107,.045)}
+.ranking-table .btn{white-space:nowrap}
+.login-form-card{border-radius:10px;box-shadow:0 24px 70px rgba(0,0,0,.25)}
+.login-form-card .form-control{min-height:48px;border-radius:6px}
+.login-submit{min-height:48px}
+.dashboard-stat-card,.pilot-checkbox-card{border-radius:8px;transition:transform .18s ease,border-color .18s ease,background-color .18s ease}
+.dashboard-stat-card:hover{transform:translateY(-2px);border-color:rgba(199,243,107,.35)}
+.dashboard-table tbody tr:hover{background:rgba(199,243,107,.045)}
+.form-control:focus,.form-select:focus{box-shadow:0 0 0 .22rem rgba(199,243,107,.18)}
+.form-control::placeholder{opacity:.72}
+.form-control:disabled,.form-select:disabled{cursor:not-allowed}
+.alert{border-radius:8px}
+.back-link{padding:8px 0}
+@media(max-width:575.98px){
+  .detail-toolbar{display:grid!important;grid-template-columns:1fr}
+  .detail-toolbar .btn{width:100%;text-align:center}
+  .section-heading .championship-total{align-self:center;text-align:right}
+  .empty-state{padding:44px 18px}
+  .pilot-card-actions{align-items:flex-start}
+  .login-section{padding-top:38px;padding-bottom:44px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+.nav-user-logout{position:static;opacity:1;visibility:visible;transform:none;padding:0;margin-left:6px}
+.nav-user-menu{gap:4px}
+@media(max-width:991.98px){.nav-user-menu{gap:0}.nav-user-logout{padding:0 0 8px 8px;margin-left:0}}
+.result-progress{height:6px;overflow:hidden;background:var(--panel-soft);border:1px solid var(--line);border-radius:999px}
+.result-progress span{display:block;height:100%;background:linear-gradient(90deg,var(--lime-dark),var(--lime));border-radius:inherit;transition:width .3s ease}
+.result-form-heading{align-items:center;margin-bottom:18px}
+.result-form-heading h2{margin:5px 0 4px;font-family:"Barlow Condensed",sans-serif;font-size:1.8rem;color:var(--paper)}
+.result-form-heading p{margin:0;color:var(--muted);font-size:.84rem}
+.result-list:not(.js-sortable-results) .result-row{padding:12px 14px;background:var(--panel-soft);border:1px solid var(--line);border-radius:7px}
+.result-list:not(.js-sortable-results) .result-position{display:grid;place-items:center;width:42px;height:40px;background:rgba(199,243,107,.08);border:1px solid rgba(199,243,107,.2);border-radius:6px}
+.result-list:not(.js-sortable-results) .form-select{min-height:46px}
+.result-list:not(.js-sortable-results) .form-select:focus{border-color:var(--lime)}
+.result-admin-actions{margin-bottom:14px}
+@media(max-width:575.98px){.result-form-heading{align-items:flex-start}.result-form-heading .championship-total{align-self:flex-start}.result-list:not(.js-sortable-results) .result-row{padding:9px}.result-list:not(.js-sortable-results) .result-position{width:36px;height:36px}}
+.profile-form-panel:not([hidden]){margin-top:24px;animation:profile-panel-in .2s ease-out}
+@keyframes profile-panel-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}

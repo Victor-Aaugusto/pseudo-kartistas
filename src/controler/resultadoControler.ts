@@ -4,11 +4,18 @@ import { createResultManySchema, createResultSchema, updatedResultManySchema, up
 import { HttpError } from "../error/httpError";
 import { calculaPontos } from "../service/pontuacao";
 import { campExiste, corridaDuplicate, corridaExist } from "../service/validade";
+import { criaLog } from "../service/serviceLog";
 
 export class ControlerResultado {
     index: Handler = async(req, res, next) => {
         try {
-            const resultadoCorrida = await prisma.resultadoCorrida.findMany()
+            const resultadoCorrida = await prisma.resultadoCorrida.findMany({
+                select:{
+                    corridaId: true,
+                    pontos: true,
+                    posicao: true
+                }
+            })
             res.status(200).json({data: resultadoCorrida})
         } catch (error) {
             next(error)
@@ -78,7 +85,7 @@ export class ControlerResultado {
         }
     }
 
-    createMany: Handler = async (req, res, next) =>{
+    createManyJson: Handler = async (req, res, next) =>{
         const data = createResultManySchema.parse(req.body)
 
         if(!data) throw new HttpError(404, 'Resultados não encontrados')
@@ -142,6 +149,14 @@ export class ControlerResultado {
 
         const newResults = await prisma.resultadoCorrida.createManyAndReturn({
             data: resultado
+        })
+
+        await criaLog({
+            descricao: 'Cria Resultado',
+            entidade: 'resultadoCorrida',
+            acao: 'create',
+            userId: Number(req.authenticatedUser?.id),
+            newData: newResults
         })
 
         res.status(201).json({data: newResults})
@@ -212,6 +227,14 @@ export class ControlerResultado {
             data: resultado
         })
 
+          await criaLog({
+            descricao: 'Cria Resultado',
+            entidade: 'resultadoCorrida',
+            acao: 'create',
+            userId: Number(req.authenticatedUser?.id),
+            newData: resultado
+        })
+
         return res.redirect(
     `/campeonato/${req.params.campeonatoId}/corrida/${req.params.corridaId}`
 )
@@ -273,7 +296,6 @@ export class ControlerResultado {
             next(error)
         }
     }
-
 
     updateManyJson: Handler = async(req, res, next) =>{
         try{
@@ -435,6 +457,14 @@ export class ControlerResultado {
 
     )
 
+        await criaLog({
+            descricao: 'Atualiza Resultado',
+            entidade: 'resultadoCorrida',
+            acao: 'update',
+            dataOld: existisCorrida,
+            newData: newResult
+        })
+
         res.status(201).render("corridas", {data: newResult})
     } catch(error){
         next(error)
@@ -442,30 +472,91 @@ export class ControlerResultado {
     }
 
     delete: Handler = async(req, res, next) => {
+
         try {
+            const corridaId = Number(req.params.corridaId)
+
             const resultadoExists = await prisma.resultadoCorrida.findUnique({
                 where: {
-                    corridaId_userId: {
-                        userId: Number(req.params.userId),
-                        corridaId: Number(req.params.corridaId)
+                    corridaId_userId:{
+                    corridaId: corridaId,
+                    userId: Number(req.params.userId)
                     }
                 }
             })
+
 
             if(!resultadoExists) throw new HttpError(404, 'Não localizado')
 
-            await prisma.resultadoCorrida.delete({
-                where: {
-                  corridaId_userId: {
-                        userId: Number(req.params.userId),
-                        corridaId: Number(req.params.corridaId)
-                    }
-                }
+            await prisma.resultadoCorrida.deleteMany({
+                where: { corridaId }
             })
 
+            await criaLog({
+                descricao: 'Deleta resultado',
+                entidade: 'resultadoCorrida',
+                acao: 'delete',
+                userId: req.authenticatedUser?.id,
+                dataOld:{
+                    corridaId: corridaId,
+                    resultadoCorrida: {
+                        pontos: resultadoExists.pontos,
+                        posicao: resultadoExists.posicao,
+                        userId: resultadoExists.userId
+                    }
+                    }
+                }
+            )
+            res.status(200).json({message: "Resultado deletado com sucesso"})
+        } catch (error) {
+            next(error)
+        }
+    }
+
+    deleteMany: Handler = async(req, res, next) => {
+
+        try {
+            const corridaId = Number(req.params.corridaId)
+
+            const resultadoExists = await prisma.resultadoCorrida.findMany({
+                where: {
+                    corridaId:corridaId
+                    }
+                }
+            )
+
+
+            if(resultadoExists.length === 0) throw new HttpError(404, 'Não localizado')
+
+            await prisma.resultadoCorrida.deleteMany({
+                where: {
+                 corridaId: corridaId
+                 }
+                }
+            )
+
+            const resultado = resultadoExists.map(resultado => ({
+                userId: resultado.userId,
+                posicao: resultado.posicao,
+                pontos: resultado.pontos,
+                corrida: resultado.corridaId
+            }))
+
+            await criaLog({
+                descricao: 'Deleta resultado',
+                entidade: 'resultadoCorrida',
+                acao: 'delete',
+                userId: req.authenticatedUser?.id,
+                dataOld:{
+                    corridaId: corridaId,
+                    resultadoCorrida: resultado
+                    }
+                }
+            )
             res.status(200).json({message: "Resultado deletado com sucesso"})
         } catch (error) {
             next(error)
         }
     }
 }
+

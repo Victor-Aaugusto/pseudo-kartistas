@@ -2,20 +2,23 @@ import { Handler } from "express";
 import { prisma } from "../database";
 import { HttpError } from "../error/httpError";
 import { createCorridaSchema, updateCorridaSchema } from "../schemas/corridaSchema";
+import { criaLog } from "../service/serviceLog";
 
 export class ControlerCorridas {
+
     index: Handler = async (req, res, next) => {
         try {
             const corridas = await prisma.corridas.findMany({
                 include:{
-                    userId: {
-                        select: {
-                            name: true
+                    campeonato: {
+                        select:{
+                            name: true,
+                            id: true
                         }
                     },
-                    campeonato: true
-                }
-            })
+                        _count: {select: {userId: true}}
+            }
+        })
 
             res.status(200).json({data: corridas})
         } catch (error) {
@@ -23,26 +26,25 @@ export class ControlerCorridas {
         }
     }
 
-
     indexPage:  Handler = async (req, res, next) => {
         try {
-            const corridas = await prisma.corridas.findMany({
+             const corridas = await prisma.corridas.findMany({
                 include:{
-                    userId: {
-                        select: {
-                            name: true
+                    campeonato: {
+                        select:{
+                            name: true,
+                            id: true
                         }
                     },
-                    campeonato: true
-                }
-            })
+                        _count: {select: {userId: true}}
+            }
+        })
 
             res.status(200).render("corridas",{data: corridas})
         } catch (error) {
             next(error)
         }
     }
-
 
     create: Handler = async (req, res, next) =>{
        try {
@@ -72,13 +74,21 @@ export class ControlerCorridas {
             throw new HttpError(400, 'Um ou mais pilotos não localizados')
         }
 
-        await prisma.corridas.create({
+        const novaCorrida = await prisma.corridas.create({
             data: {
                 ...dadosCorrida,
                 userId:{
                     connect: pilotos.map((id) => ({id}))
                 }
             }
+        })
+
+        await criaLog({
+            descricao: 'Cria Corrida',
+            entidade: 'corrida',
+            acao: 'create',
+            userId: req.authenticatedUser?.id,
+            newData: novaCorrida
         })
 
         return res.status(201).redirect(303, '/corridas')
@@ -176,8 +186,13 @@ export class ControlerCorridas {
             const corrida = await prisma.corridas.findUnique({
                 where: { id: Number(req.params.id) },
                 include: {
-                    campeonato: true,
-                    userId: { select: { id: true, name: true } },
+                    campeonato: {
+                        select:{
+                            name: true,
+                            id: true
+                        }
+                    },
+                    userId: { select: { name: true } },
                     resultadoCorridas: { include: { user: { select: { id: true, name: true } } } }
                 }
             })
@@ -313,6 +328,23 @@ export class ControlerCorridas {
                 data: data
             })
 
+            await criaLog(
+                {
+                descricao: 'Atualização Corrida',
+                entidade: 'corrida',
+                acao: 'update',
+                userId: req.authenticatedUser?.id,
+                dataOld:{
+                    campeonatoId: corridaExist.campeonatoId,
+                    name: corridaExist.name
+                },
+                newData:{
+                    campeonatoId: updatedCorrida.campeonatoId,
+                    name: updatedCorrida.name
+                }
+                }
+            )
+
             res.status(200).json({data: updatedCorrida})
         } catch (error) {
             next(error)
@@ -366,6 +398,18 @@ export class ControlerCorridas {
                         }
                     },
                     campeonato: true
+                }
+            })
+
+            await criaLog({
+                descricao: 'Deleta Corrida',
+                entidade: 'corrida',
+                acao: 'delete',
+                userId: req.authenticatedUser?.id,
+                dataOld:{
+                    id: corridaExist.id,
+                    campeonatoId: corridaExist.campeonatoId,
+                    name: corridaExist.name
                 }
             })
 

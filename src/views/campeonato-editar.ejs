@@ -10,7 +10,7 @@
 </section>
 
 <section class="container section-block">
-  <div class="login-card">
+  <div class="login-card management-card">
     <span class="eyebrow text-muted-green">DADOS DO CAMPEONATO</span>
     <h2>Informações</h2>
     <p class="form-intro">Altere o nome do campeonato e salve as mudanças.</p>
@@ -23,8 +23,9 @@
       <div class="col-12">
         <label class="form-label" for="name">Nome do campeonato</label>
         <input class="form-control" type="text" id="name" name="name" maxlength="255" value="<%= campeonato.name || '' %>" required>
+        <div class="form-text">O novo nome será atualizado em todo o campeonato.</div>
       </div>
-      <div class="col-12 d-flex flex-wrap gap-2 mt-4">
+      <div class="col-12 d-flex flex-wrap gap-2 mt-4 form-actions">
         <button class="btn btn-lime" type="submit">Salvar alterações</button>
         <a class="btn btn-outline-light" href="/campeonato/<%= campeonato.id %>">Cancelar</a>
       </div>
