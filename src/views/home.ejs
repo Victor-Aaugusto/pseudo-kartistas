@@ -2,7 +2,7 @@
 <% const listaCorridas = typeof corridas !== 'undefined' ? corridas : listaCampeonatos.flatMap(campeonato => (campeonato.CorridaList || []).map(corrida => ({ ...corrida, campeonato }))) %>
 <% const usuarioAtual = typeof currentUser !== 'undefined' ? currentUser : (typeof user !== 'undefined' ? user : null) %>
 <%- include('partials/header', { title: 'Início', user: (typeof user !== 'undefined' ? user : null) }) %>
-<section class="hero-section">
+<section class="hero-section dashboard-welcome">
   <div class="container hero-content">
     <div class="hero-copy">
       <span class="eyebrow"><span class="eyebrow-line"></span> TEMPORADA DE KART</span>
@@ -19,6 +19,22 @@
     <div class="hero-mark" aria-hidden="true"><span>PK</span><i></i><i></i><i></i></div>
   </div>
   <div class="hero-bottom container"><span>ACELERE. COMPITA. REPITA.</span><span>01 — 04</span></div>
+</section>
+<section class="container dashboard-overview" aria-label="Resumo da temporada">
+  <div class="dashboard-overview-heading">
+    <div><span class="eyebrow text-muted-green">PAINEL DA TEMPORADA</span><h2>Visão geral</h2></div>
+    <% if (usuarioAtual?.role === 'admin') { %>
+      <div class="dashboard-quick-actions">
+        <a class="btn btn-lime btn-sm" href="/corridas/nova">+ Nova corrida</a>
+        <a class="btn btn-outline-light btn-sm" href="/campeonatos/novo">+ Campeonato</a>
+      </div>
+    <% } %>
+  </div>
+  <div class="row g-3">
+    <div class="col-6 col-xl-4"><a class="dashboard-metric-card" href="/campeonatos"><span class="metric-icon" aria-hidden="true">01</span><span class="metric-label">Campeonatos</span><strong><%= listaCampeonatos.length %></strong><span class="metric-link">Explorar campeonatos <span aria-hidden="true">&#8594;</span></span></a></div>
+    <div class="col-6 col-xl-4"><a class="dashboard-metric-card" href="/corridas"><span class="metric-icon" aria-hidden="true">02</span><span class="metric-label">Corridas</span><strong><%= listaCorridas.length %></strong><span class="metric-link">Ver calend&aacute;rio <span aria-hidden="true">&#8594;</span></span></a></div>
+    <div class="col-12 col-xl-4"><a class="dashboard-metric-card dashboard-metric-featured" href="/classificacao"><span class="metric-icon" aria-hidden="true">03</span><span class="metric-label">Acompanhe a disputa</span><strong class="metric-featured-title">Classifica&ccedil;&atilde;o</strong><span class="metric-link">Ver ranking <span aria-hidden="true">&#8594;</span></span></a></div>
+  </div>
 </section>
 <section class="container section-block">
   <div class="section-heading"><div><span class="eyebrow text-muted-green">NA TEMPORADA</span><h2>Campeonatos</h2></div><span class="championship-total"><%= listaCampeonatos.length %> <%= listaCampeonatos.length === 1 ? 'campeonato' : 'campeonatos' %></span></div>

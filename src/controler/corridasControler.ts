@@ -132,6 +132,15 @@ export class ControlerCorridas {
             },
              include: { campeonato: true, userId: { select: { id: true, name: true } } }
             })
+
+         await criaLog({
+            descricao: 'Cria Corrida',
+            entidade: 'corrida',
+            acao: 'create',
+            userId: req.authenticatedUser?.id,
+            newData: corrida
+        })
+
             res.status(201).json({ data: corrida })
         } catch (error) {
             next(error)

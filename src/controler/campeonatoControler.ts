@@ -119,6 +119,19 @@ export class ControlerCampeonato {
             data: {...data, userCamp:{connect: {id: userId}}}
         })
 
+        await criaLog(
+            {
+            descricao: "Campeonato criado",
+            userId: req.authenticatedUser?.id,
+            acao: "create",
+            entidade: "campeonato",
+            newData: {
+                id: newCampeonato.id,
+                name: newCampeonato.name
+            }
+        }
+        )
+
         if(!newCampeonato) throw new HttpError(400, 'Erro ao criar usuário')
 
         res.status(201).json({data: newCampeonato})
@@ -288,6 +301,21 @@ export class ControlerCampeonato {
             }
           })
 
+            await criaLog({
+            descricao: "Atualiza Campeonato",
+            userId: req.authenticatedUser?.id,
+            acao: "update",
+            entidade: "campeonato",
+            dataOld: {
+                id: campeonatoExistis.id,
+                name: campeonatoExistis.name
+            },
+            newData:{
+                id: updatedCampeonato.id,
+                name: updatedCampeonato.name
+            }
+          })
+
           res.status(200).json({data:updatedCampeonato})
         } catch (error) {
             next(error)
@@ -313,7 +341,7 @@ export class ControlerCampeonato {
                 id: Number(req.params.id)
             }
           })
-          console.log(2)
+
            await criaLog({
             descricao: "Atualiza Campeonato",
             userId: req.authenticatedUser?.id,
@@ -328,7 +356,7 @@ export class ControlerCampeonato {
                 name: updatedCampeonato.name
             }
           })
-                    console.log(3)
+
 
           res.status(200).render('campeonatos', {data: updatedCampeonato
           })
@@ -353,6 +381,17 @@ export class ControlerCampeonato {
                 id: Number(req.params.id)
             }
           })
+
+          await criaLog({
+            descricao: "Campeonato deletado",
+            userId: req.authenticatedUser?.id,
+            acao: "delete",
+            entidade: "campeonato",
+            dataOld:{
+                id: campeonatoExistis.id,
+                name: campeonatoExistis.name
+            }
+        })
 
           res.status(200).json({message: 'Campeonato excluido com sucesso!'})
         } catch (error) {

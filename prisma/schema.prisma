@@ -18,8 +18,7 @@ model User {
   email String @unique @db.VarChar(255)
   phone String @db.VarChar(255)
   senha String @db.VarChar(255)
-  role String @db.VarChar(255) @default("user")
-
+  role  Enumrole @default(user)
   campeonato        Campeonato[]
   corridas          Corridas[]         @relation("corridasRelation")
   resultadoCorridas ResultadoCorrida[]
@@ -84,4 +83,11 @@ enum logAcao{
   delete
   update
   login
+}
+
+
+enum Enumrole{
+  admin 
+  propCamp
+  user
 }
