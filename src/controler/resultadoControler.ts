@@ -75,11 +75,23 @@ export class ControlerResultado {
 
             const points = calculaPontos(data.posicao)
 
-            const newResult = await prisma.resultadoCorrida.create({
-                data: {...data, pontos: points}
-            })
+              const queryUpdate = await prisma.$transaction(async (tx) =>{
+                const newResult = await tx.resultadoCorrida.create({
+                    data: {...data, pontos: points}
+                })
 
-            res.status(201).json({data: newResult})
+                await criaLog(tx,{
+                    descricao: 'Cria Resultado',
+                    entidade: 'resultadoCorrida',
+                    acao: 'create',
+                    userId: Number(req.authenticatedUser?.id),
+                    newData: newResult
+                })
+
+            return newResult
+        })
+
+            res.status(201).json({data: queryUpdate})
         } catch (error) {
             next(error)
         }
@@ -147,19 +159,24 @@ export class ControlerResultado {
             })
         )
 
-        const newResults = await prisma.resultadoCorrida.createManyAndReturn({
+        const queryCreateMany = await prisma.$transaction(async (tx) =>{
+            const newResults = await tx.resultadoCorrida.createManyAndReturn({
             data: resultado
         })
 
-        await criaLog({
-            descricao: 'Cria Resultado',
-            entidade: 'resultadoCorrida',
-            acao: 'create',
-            userId: Number(req.authenticatedUser?.id),
-            newData: newResults
+            await criaLog(tx,{
+                descricao: 'Cria Resultado',
+                entidade: 'resultadoCorrida',
+                acao: 'create',
+                userId: Number(req.authenticatedUser?.id),
+                newData: newResults
+            })
+
+            return newResults
         })
 
-        res.status(201).json({data: newResults})
+
+        res.status(201).json({data: queryCreateMany})
     }
 
     createManyShow: Handler = async (req, res, next) =>{
@@ -223,17 +240,20 @@ export class ControlerResultado {
             })
         )
 
-        await prisma.resultadoCorrida.createManyAndReturn({
+        await prisma.$transaction(async (tx) =>{
+             await tx.resultadoCorrida.createManyAndReturn({
             data: resultado
         })
 
-          await criaLog({
+          await criaLog(tx,{
             descricao: 'Cria Resultado',
             entidade: 'resultadoCorrida',
             acao: 'create',
             userId: Number(req.authenticatedUser?.id),
             newData: resultado
         })
+        })
+
 
         return res.redirect(
     `/campeonato/${req.params.campeonatoId}/corrida/${req.params.corridaId}`
@@ -275,31 +295,32 @@ export class ControlerResultado {
 
             const data = updatedResultSchema.parse(req.body)
 
-
             const points = data.posicao ?? resultadoExists.posicao
 
             const updatedPoints = calculaPontos(points)
 
+            const queryUpdated = await prisma.$transaction(async (tx) =>{
+                    const updatedResultado = await tx.resultadoCorrida.update({
+                        data: {...data, pontos: updatedPoints},
+                        where:{
+                            corridaId_userId: {
+                                userId: Number(req.params.userId),
+                                corridaId: Number(req.params.corridaId)
+                            }
+                        }
+                    })
 
-            const updatedResultado = await prisma.resultadoCorrida.update({
-                data: {...data, pontos: updatedPoints},
-                where:{
-                    corridaId_userId: {
-                        userId: Number(req.params.userId),
-                        corridaId: Number(req.params.corridaId)
-                    }
-                }
+                    await criaLog(tx,{
+                        descricao: 'Atualiza Resultado',
+                        entidade: 'resultadoCorrida',
+                        acao: 'update',
+                        dataOld: resultadoExists,
+                        newData: updatedResultado
+                })
+                return updatedResultado
             })
 
-            await criaLog({
-            descricao: 'Atualiza Resultado',
-            entidade: 'resultadoCorrida',
-            acao: 'update',
-            dataOld: resultadoExists,
-            newData: updatedResultado
-        })
-
-            res.status(200).json({data: updatedResultado})
+            res.status(200).json({data: queryUpdated})
         } catch (error) {
             next(error)
         }
@@ -364,7 +385,7 @@ export class ControlerResultado {
                 
             }
 
-            let resultadoFinal:any = []
+            let resultadoFinal = []
 
              for (const user of resultado){
               
@@ -384,12 +405,12 @@ export class ControlerResultado {
                 
             }
 
-            await criaLog({
+            await criaLog(tx,{
                 descricao: 'Atualiza Resultado',
                 entidade: 'resultadoCorrida',
                 acao: 'update',
                 dataOld: resultadoCorrida,
-                newData: newResult
+                newData: resultadoFinal
         })
 
 
@@ -448,7 +469,7 @@ export class ControlerResultado {
         const newResult = await prisma.$transaction(async (tx) =>{
             for (const user of resultado){
               
-              await  tx.resultadoCorrida.update({
+              await tx.resultadoCorrida.update({
                     where:{
                         corridaId_userId:{
                             userId: user.userId,
@@ -463,7 +484,7 @@ export class ControlerResultado {
                 
             }
 
-            let resultadoFinal:any = []
+            let resultadoFinal = []
 
              for (const user of resultado){
               
@@ -483,12 +504,12 @@ export class ControlerResultado {
                 
             }
 
-            await criaLog({
+            await criaLog(tx,{
                 descricao: 'Atualiza Resultado',
                 entidade: 'resultadoCorrida',
                 acao: 'update',
                 dataOld: resultadoCorrida,
-                newData: newResult
+                newData: resultadoFinal
         })
 
 
@@ -519,22 +540,15 @@ export class ControlerResultado {
 
             if(!resultadoExists) throw new HttpError(404, 'Não localizado')
 
-            await prisma.resultadoCorrida.delete({
-                where: { corridaId_userId:{
-                    userId: Number(req.params.userId),
-                    corridaId: Number(req.params.corridaId)
-                } }
-            })
-
             await prisma.$transaction (async (tx) => {
-             tx.resultadoCorrida.delete({
+            await  tx.resultadoCorrida.delete({
                 where: { corridaId_userId:{
                     userId: Number(req.params.userId),
                     corridaId: Number(req.params.corridaId)
                 } }
              })
 
-            await criaLog({
+            await criaLog(tx,{
                 descricao: 'Deleta resultado',
                 entidade: 'resultadoCorrida',
                 acao: 'delete',
@@ -566,11 +580,9 @@ export class ControlerResultado {
                 }
             )
 
-
             if(resultadoExists.length === 0) throw new HttpError(404, 'Não localizado')
 
-
-            prisma.$transaction (async (tx) => {
+           await prisma.$transaction (async (tx) => {
             await tx.resultadoCorrida.deleteMany({
                 where: {
                  corridaId: corridaId
@@ -585,7 +597,7 @@ export class ControlerResultado {
                 corrida: resultado.corridaId
             }))
 
-            await criaLog({
+            await criaLog(tx,{
                 descricao: 'Deleta resultado',
                 entidade: 'resultadoCorrida',
                 acao: 'delete',

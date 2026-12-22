@@ -74,7 +74,9 @@ export class ControlerCorridas {
             throw new HttpError(400, 'Um ou mais pilotos não localizados')
         }
 
-        const novaCorrida = await prisma.corridas.create({
+        await prisma.$transaction(async (tx) =>{
+
+            const novaCorrida = await tx.corridas.create({
             data: {
                 ...dadosCorrida,
                 userId:{
@@ -83,12 +85,15 @@ export class ControlerCorridas {
             }
         })
 
-        await criaLog({
+        await criaLog(tx,{
             descricao: 'Cria Corrida',
             entidade: 'corrida',
             acao: 'create',
             userId: req.authenticatedUser?.id,
             newData: novaCorrida
+        })
+
+            return novaCorrida
         })
 
         return res.status(201).redirect(303, '/corridas')
@@ -125,28 +130,190 @@ export class ControlerCorridas {
             throw new HttpError(400, 'Um ou mais pilotos não localizados')
         }
 
-        const corrida = await prisma.corridas.create({
+       const queryCreate = await prisma.$transaction(async (tx) =>{
+
+            const novaCorrida = await tx.corridas.create({
             data: {
                 ...dadosCorrida,
-                userId: { connect: pilotos.map((id) => ({ id })) }
-            },
-             include: { campeonato: true, userId: { select: { id: true, name: true } } }
-            })
+                userId:{
+                    connect: pilotos.map((id) => ({id}))
+                }
+            }
+        })
 
-         await criaLog({
+        await criaLog(tx,{
             descricao: 'Cria Corrida',
             entidade: 'corrida',
             acao: 'create',
             userId: req.authenticatedUser?.id,
-            newData: corrida
+            newData: novaCorrida
         })
 
-            res.status(201).json({ data: corrida })
+            return novaCorrida
+        })
+
+            res.status(201).json({ data: queryCreate })
         } catch (error) {
             next(error)
         }
     }
     
+    update: Handler = async (req, res, next) => {
+        try {
+            const data = updateCorridaSchema.parse(req.body)
+
+            const id = Number(req.params.id)
+
+            if(!Number.isInteger(id) || id < 1) throw new HttpError(404, 'Id corrida não localizado')
+
+            const queryUpdate = await prisma.$transaction(async (tx) =>{
+                const corridaExist = await tx.corridas.findUnique({
+                where: {id: id}
+           })
+
+            if(!corridaExist) throw new HttpError(404,' Corrida não localizado')
+                
+            if(data.campeonatoId !== undefined){
+                 const campeonato = await tx.campeonato.findUnique({
+                where: { id: data.campeonatoId }
+            })
+
+            if (!campeonato) {
+                throw new HttpError(404, 'Campeonato não encontrado');
+            }
+        }
+            const updatedCorrida = await tx.corridas.update({
+                where: {
+                    id: Number(req.params.id)
+                },
+                data: data
+            })
+  
+            await criaLog(tx,
+                {
+                descricao: 'Atualização Corrida',
+                entidade: 'corrida',
+                acao: 'update',
+                userId: req.authenticatedUser?.id,
+                dataOld:{
+                    campeonatoId: corridaExist.campeonatoId,
+                    name: corridaExist.name
+                },
+                newData:{
+                    campeonatoId: updatedCorrida.campeonatoId,
+                    name: updatedCorrida.name
+                }
+                }
+            )
+
+            return updatedCorrida
+        })
+
+            res.status(200).json({data: queryUpdate})
+        } catch (error) {
+            next(error)
+        }
+    }
+
+    deleteJson: Handler = async (req, res, next) => {
+        try {
+                      const queryDelete = await prisma.$transaction(async (tx) =>{
+                const corridaExist = await tx.corridas.findUnique({
+                where: {
+                    id: Number(req.params.id)
+                }
+            })
+
+            if(!corridaExist) throw new HttpError(404,'usuario não localizado')
+
+            await tx.corridas.delete({
+                where: {
+                    id: Number(req.params.id)
+                }
+            })
+
+            const corridas = await tx.corridas.findMany({
+                include:{
+                    userId: {
+                        select: {
+                            name: true
+                        }
+                    },
+                    campeonato: true
+                }
+            })
+
+            await criaLog(tx,{
+                descricao: 'Deleta Corrida',
+                entidade: 'corrida',
+                acao: 'delete',
+                userId: req.authenticatedUser?.id,
+                dataOld:{
+                    id: corridaExist.id,
+                    campeonatoId: corridaExist.campeonatoId,
+                    name: corridaExist.name
+                }
+            })
+
+            return corridas
+        })
+
+            res.status(200).json({message: "Corrida deletado com suceso!"})
+        } catch (error) {
+            next(error)
+        }
+    }
+
+    delete: Handler = async (req, res, next) => {
+        try {
+            const queryDelete = await prisma.$transaction(async (tx) =>{
+                const corridaExist = await tx.corridas.findUnique({
+                where: {
+                    id: Number(req.params.id)
+                }
+            })
+
+            if(!corridaExist) throw new HttpError(404,'usuario não localizado')
+
+            await tx.corridas.delete({
+                where: {
+                    id: Number(req.params.id)
+                }
+            })
+
+            const corridas = await tx.corridas.findMany({
+                include:{
+                    userId: {
+                        select: {
+                            name: true
+                        }
+                    },
+                    campeonato: true
+                }
+            })
+
+            await criaLog(tx,{
+                descricao: 'Deleta Corrida',
+                entidade: 'corrida',
+                acao: 'delete',
+                userId: req.authenticatedUser?.id,
+                dataOld:{
+                    id: corridaExist.id,
+                    campeonatoId: corridaExist.campeonatoId,
+                    name: corridaExist.name
+                }
+            })
+
+            return corridas
+        })
+
+
+            res.status(200).render("corridas", {data: queryDelete})
+        } catch (error) {
+            next(error)
+        }
+    }
+
     corridaNovaPage: Handler = async (req, res, next) =>{
         try{
             
@@ -301,128 +468,6 @@ export class ControlerCorridas {
 
             if(!corrida) throw new HttpError(404,'corrida não localizado')
             res.status(200).render('corrida-editar',{data: dataShow})
-        } catch (error) {
-            next(error)
-        }
-    }
-
-
-    update: Handler = async (req, res, next) => {
-        try {
-            const data = updateCorridaSchema.parse(req.body)
-
-            const id = Number(req.params.id)
-
-            if(!Number.isInteger(id) || id < 1) throw new HttpError(404, 'Id corrida não localizado')
-
-            const corridaExist = await prisma.corridas.findUnique({
-                where: {id: id}
-           })
-
-            if(!corridaExist) throw new HttpError(404,' Corrida não localizado')
-                
-            if(data.campeonatoId !== undefined){
-                 const campeonato = await prisma.campeonato.findUnique({
-                where: { id: data.campeonatoId }
-            })
-
-            if (!campeonato) {
-                throw new HttpError(404, 'Campeonato não encontrado');
-            }
-        }
-            const updatedCorrida = await prisma.corridas.update({
-                where: {
-                    id: Number(req.params.id)
-                },
-                data: data
-            })
-
-            await criaLog(
-                {
-                descricao: 'Atualização Corrida',
-                entidade: 'corrida',
-                acao: 'update',
-                userId: req.authenticatedUser?.id,
-                dataOld:{
-                    campeonatoId: corridaExist.campeonatoId,
-                    name: corridaExist.name
-                },
-                newData:{
-                    campeonatoId: updatedCorrida.campeonatoId,
-                    name: updatedCorrida.name
-                }
-                }
-            )
-
-            res.status(200).json({data: updatedCorrida})
-        } catch (error) {
-            next(error)
-        }
-    }
-
-
-    deleteJson: Handler = async (req, res, next) => {
-        try {
-           const corridaExist = await prisma.corridas.findUnique({
-            where: {
-                id: Number(req.params.id)
-            }
-           })
-
-           if(!corridaExist) throw new HttpError(404,'usuario não localizado')
-
-            await prisma.corridas.delete({
-                where: {
-                    id: Number(req.params.id)
-                }
-            })
-
-            res.status(200).json({message: "Corrida deletado com suceso!"})
-        } catch (error) {
-            next(error)
-        }
-    }
-
-    delete: Handler = async (req, res, next) => {
-        try {
-           const corridaExist = await prisma.corridas.findUnique({
-            where: {
-                id: Number(req.params.id)
-            }
-           })
-
-           if(!corridaExist) throw new HttpError(404,'usuario não localizado')
-
-            await prisma.corridas.delete({
-                where: {
-                    id: Number(req.params.id)
-                }
-            })
-
-            const corridas = await prisma.corridas.findMany({
-                include:{
-                    userId: {
-                        select: {
-                            name: true
-                        }
-                    },
-                    campeonato: true
-                }
-            })
-
-            await criaLog({
-                descricao: 'Deleta Corrida',
-                entidade: 'corrida',
-                acao: 'delete',
-                userId: req.authenticatedUser?.id,
-                dataOld:{
-                    id: corridaExist.id,
-                    campeonatoId: corridaExist.campeonatoId,
-                    name: corridaExist.name
-                }
-            })
-
-            res.status(200).render("corridas", {data: corridas})
         } catch (error) {
             next(error)
         }

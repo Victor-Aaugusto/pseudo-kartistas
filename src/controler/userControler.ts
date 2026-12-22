@@ -22,7 +22,7 @@ export class ControlerUser {
         const validSenha = await bcrypt.compare(data.senha, user.senha)
 
         if(!validSenha) {
-            await criaLog({
+            await criaLog(prisma,{
                 descricao: 'Erro login',
                 entidade: 'user',
                 acao: 'login',
@@ -54,7 +54,7 @@ export class ControlerUser {
             orderBy:{id: 'desc'}
         })
 
-        await criaLog({
+        await criaLog(prisma,{
             descricao: 'Login',
             entidade: 'user',
             acao: 'login',
@@ -90,6 +90,17 @@ export class ControlerUser {
 
             const payload = { email: user.email, nome: user.name, id: user.id }
             const assinatura = jwt.sign(payload, process.env.SECRETKEY, { expiresIn: '1h' })
+
+            await criaLog(prisma,{
+                descricao: 'Login',
+                entidade: 'user',
+                acao: 'login',
+                userId: payload.id,
+                newData: {
+                    id: payload.id,
+                    name: payload.nome
+                }
+        })
 
             res.cookie('token', assinatura, {
                 httpOnly: true,
@@ -150,14 +161,32 @@ export class ControlerUser {
 
         const User ={...data, senha: pass}
 
-        const newUser = await prisma.user.create({
+        const queryCreate = await prisma.$transaction(async (tx) =>{
+             const newUser = await tx.user.create({
             data: User
         })
 
+        await criaLog(tx,{
+            descricao: 'Criacao usuario',
+            entidade: 'user',
+            acao: 'create',
+            newData:{
+                id: newUser.id,
+                name: newUser.name
+            }
+        })
+        return newUser
+    })
+
         if(!User) throw new HttpError(400,'Falha ao criar usuário')
 
-
-        const payload = {name: newUser.name, email: newUser.email}
+        const payload = {
+            id: queryCreate.id,
+            nome: queryCreate.name,
+            email: queryCreate.email,
+            phone: queryCreate.phone,
+            role: queryCreate.role
+        }
 
         res.status(201).json({data: payload})
        } catch (error) {
@@ -173,30 +202,37 @@ export class ControlerUser {
         const pass = await bcrypt.hash(data.senha, 10)
 
         const User ={...data, senha: pass}
-
-        const newUser = await prisma.user.create({
-            data: User
+        
+        const queryCreate = await prisma.$transaction(async (tx) =>{
+             const newUser = await tx.user.create({
+             data: User
         })
+        
+            await criaLog(tx,{
+                descricao: 'Criacao usuario',
+                entidade: 'user',
+                acao: 'create',
+                newData:{
+                    id: newUser.id,
+                    name: newUser.name
+                }
+            })
+
+            return newUser
+        })
+
+       
 
         if(!User) throw new HttpError(400,'Falha ao criar usuário')
 
         const payload = {
-            id: newUser.id,
-            nome: newUser.name,
-            email: newUser.email,
-            phone: newUser.phone,
-            role: newUser.role
+            id: queryCreate.id,
+            nome: queryCreate.name,
+            email: queryCreate.email,
+            phone: queryCreate.phone,
+            role: queryCreate.role
         }
 
-        await criaLog({
-            descricao: 'Criacao usuario',
-            entidade: 'user',
-            acao: 'create',
-            newData:{
-                id: payload.id,
-                name: payload.nome
-            }
-        })
 
         const assinatura = jwt.sign(payload, process.env.SECRETKEY, {expiresIn: '1h'})
 
@@ -426,14 +462,37 @@ export class ControlerUser {
 
             const data = UpdateUserSchema.parse(req.body)
 
-            const updatedUser = await prisma.user.update({
-                data: data,
-                where: {
-                    id: Number(req.params.id)
-                }
+            const queryUpdate = await prisma.$transaction(async (tx) =>{
+                const updatedUser = await tx.user.update({
+                    data: {...data},
+                    where: {
+                        id: Number(req.params.id)
+                    }
             })
 
-            const payload = {name: updatedUser.name, email: updatedUser.email, role: updatedUser.role}
+            await criaLog(tx,
+                {
+                    descricao: 'Atualização de usuario',
+                    entidade: 'user',
+                    acao: 'update',
+                    userId: req.authenticatedUser?.id,
+                    dataOld: {
+                        email: userExist.email,
+                        phone: userExist.phone,
+                        name: userExist.name
+                    },
+                    newData:{
+                        email: updatedUser.email,
+                        phone: updatedUser.phone,
+                        name: updatedUser.name
+                    }
+                }
+            )
+
+            return updatedUser
+        })
+
+            const payload = {name: queryUpdate.name, email: queryUpdate.email, role: queryUpdate.role}
 
             res.status(200).json({data: payload})
         } catch (error) {
@@ -444,7 +503,7 @@ export class ControlerUser {
     update: Handler = async (req, res, next) => {
         const data = UpdateUserSchema.parse(req.body)
         const userId = req.authenticatedUser
-        let senha
+        let senha: string
 
         if(!userId) throw new HttpError(401, 'Usuário não autenticado')
 
@@ -465,14 +524,15 @@ export class ControlerUser {
                 senha = userExist.senha 
             }
 
-            const updatedUser = await prisma.user.update({
-                data: {...data, senha: senha},
-                where: {
-                    id: Number(req.params.id)
-                }
+            const queryUpdate = await prisma.$transaction(async (tx) =>{
+                const updatedUser = await tx.user.update({
+                    data: {...data, senha: senha},
+                    where: {
+                        id: Number(req.params.id)
+                    }
             })
 
-            await criaLog(
+            await criaLog(tx,
                 {
                     descricao: 'Atualização de usuario',
                     entidade: 'user',
@@ -481,17 +541,20 @@ export class ControlerUser {
                     dataOld: {
                         email: userExist.email,
                         phone: userExist.phone,
-                        name: userExist.email
+                        name: userExist.name
                     },
                     newData:{
-                        email: updatedUser.id,
+                        email: updatedUser.email,
                         phone: updatedUser.phone,
                         name: updatedUser.name
                     }
                 }
             )
 
-            const payload = {name: updatedUser.name, email: updatedUser.email, role: updatedUser.role}
+            return updatedUser
+        })
+
+            const payload = {name: queryUpdate.name, email: queryUpdate.email, role: queryUpdate.role}
 
             res.status(200).json({data: payload})
         } catch (error) {
@@ -509,13 +572,14 @@ export class ControlerUser {
 
            if(!userExist) throw new HttpError(404,'usuario não localizado')
 
-            await prisma.user.delete({
+            await prisma.$transaction(async (tx) =>{
+                await tx.user.delete({
                 where: {
                     id: Number(req.params.id)
                 }
             })
 
-            await criaLog({
+            await criaLog(tx,{
                 descricao: 'Deleta usuario',
                 userId: req.authenticatedUser?.id,
                 entidade: 'user',
@@ -524,6 +588,7 @@ export class ControlerUser {
                     id: userExist.id,
                     name: userExist.name
                 }
+            })
             })
 
             res.status(200).json({message: "Usuario deletado com suceso!"})

@@ -11,11 +11,11 @@ export interface createLog{
 }
 
 
-export async function criaLog(CreateLogParams: createLog){
+export async function criaLog(parmQuery: typeof prisma | Prisma.TransactionClient ,CreateLogParams: createLog){
 
     const {descricao, userId, acao, entidade, dataOld, newData} = CreateLogParams
    
-    const insertLog = await prisma.log.create({
+    const insertLog = await parmQuery.log.create({
        data: { 
         descricao,
         userId,
@@ -24,6 +24,6 @@ export async function criaLog(CreateLogParams: createLog){
         dataOld: dataOld,
         newData: newData}
     })
-    
+
     return insertLog
 }
